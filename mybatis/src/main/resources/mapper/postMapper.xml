@@ -6,7 +6,7 @@
         INSERT INTO TBL_POST(ID, POST_TITLE, POST_CONTENT, POST_STATUS, MEMBER_ID)
         VALUES(SEQ_POST.NEXTVAL, #{postTitle}, #{postContent}, #{postStatus}, #{memberId})
     </insert>
-    
+
     <select id="selectAll" resultType="PostDTO">
         SELECT
         TBP.ID, TBP.POST_TITLE, TBP.POST_CONTENT, TBP.POST_READ_COUNT, TBP.POST_STATUS, TBP.MEMBER_ID,
@@ -14,25 +14,70 @@
         FROM TBL_POST TBP
         JOIN TBL_MEMBER TBM
         ON TBP.MEMBER_ID = TBM.ID
+        OFFSET (1 - 1) * 10 ROWS FETCH NEXT 10 ROWS ONLY;
     </select>
 
-    <select id="select"  parameterType="Long" resultType="PostDTO">
+    <select id="selectAllWithParams" parameterType="Map" resultType="PostDTO">
         SELECT
         TBP.ID, TBP.POST_TITLE, TBP.POST_CONTENT, TBP.POST_READ_COUNT, TBP.POST_STATUS, TBP.MEMBER_ID,
         TBM.MEMBER_EMAIL, TBM.MEMBER_NAME
         FROM TBL_POST TBP
         JOIN TBL_MEMBER TBM
-        ON TBP.MEMBER_ID = TBM.ID AND TBP.ID = #{id}
+        ON TBP.MEMBER_ID = TBM.ID
+        ORDER BY
+        <choose>
+            <when test="order.equals('popular')">
+                POST_READ_COUNT DESC
+            </when>
+            <when test="order.equals('unpopular')">
+                POST_READ_COUNT
+            </when>
+            <otherwise>ID</otherwise>
+        </choose>
+        <choose>
+            <when test="direction != null and direction.equals('asc')">
+                ASC
+            </when>
+        </choose>
+        OFFSET (#{cursor} - 1) * 10 ROWS FETCH NEXT 10 ROWS ONLY
     </select>
 
-    <update id="update"  parameterType="PostVO">
+
+    <select id="select" parameterType="Long" resultType="PostDTO">
+        SELECT TBP.ID, TBP.POST_TITLE, TBP.POST_CONTENT, TBP.POST_READ_COUNT, TBP.POST_STATUS,
+        TBP.MEMBER_ID, TBM.MEMBER_EMAIL, TBM.MEMBER_NAME
+        FROM TBL_POST TBP
+        JOIN TBL_MEMBER TBM ON TBP.MEMBER_ID = TBM.ID
+        AND TBP.ID = #{id}
+    </select>
+
+    <select id="selectAllWithOrder" parameterType="String" resultType="PostDTO">
+        SELECT TBP.ID, TBP.POST_TITLE, TBP.POST_CONTENT, TBP.POST_READ_COUNT, TBP.POST_STATUS,
+        TBP.MEMBER_ID, TBM.MEMBER_EMAIL, TBM.MEMBER_NAME
+        FROM TBL_POST TBP
+        JOIN TBL_MEMBER TBM ON TBP.MEMBER_ID = TBM.ID
+        ORDER BY
+        <choose>
+            <when test="order.equals('popular')">
+                POST_READ_COUNT DESC
+            </when>
+            <when test="order.equals('unpopular')">
+                POST_READ_COUNT
+            </when>
+            <otherwise>ID DESC</otherwise>
+        </choose>
+
+    </select>
+
+    <update id="update" parameterType="PostVO">
         UPDATE TBL_POST
-        SET POST_TITLE = #{postTitle}, POST_CONTENT = #{postContent}, POST_STATUS = #{postStatus}
+        SET POST_TITLE = #{postTitle},
+        POST_CONTENT = #{postContent},
+        POST_STATUS = #{postStatus}
         WHERE ID = #{id}
     </update>
 
-
-    <update id="updateReadCount" parameterType="Long" >
+    <update id="updateReadCount" parameterType="Long">
         UPDATE TBL_POST
         SET POST_READ_COUNT = POST_READ_COUNT + 1
         WHERE ID = #{id}
@@ -40,8 +85,7 @@
 
     <delete id="delete" parameterType="Long">
         DELETE FROM TBL_POST
-        WHERE ID = #{id};
+        WHERE ID = #{id}
     </delete>
-
 
 </mapper>

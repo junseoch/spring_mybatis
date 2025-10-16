@@ -1,4 +1,4 @@
-package com.app.dependency.queryfier;
+package com.app.dependency.qualifier;
 
 import lombok.Data;
 import org.springframework.context.annotation.Primary;
